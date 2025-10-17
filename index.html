@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Takeout Renamer Tools - Python utilities for managing Google Takeout files, restoring metadata, and organizing your digital archives with ease.">
+    <meta name="keywords" content="Takeout Renamer Tools, Google Takeout, file management, Python utilities, metadata restoration">
+    <title>Takeout Renamer Tools - Organize Your Digital Life</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --win-blue: #0054E3;
+            --win-light-blue: #4A9EFF;
+            --win-gray: #ECE9D8;
+            --win-border: #0831D9;
+            --win-shadow: #00000050;
+            --mac-gray: #E8E8E8;
+            --accent-green: #3CB371;
+            --accent-pink: #FF69B4;
+        }
+        
+        body {
+            font-family: 'VT323', monospace;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            overflow-x: hidden;
+            cursor: default;
+        }
+        
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: var(--win-gray);
+            border-bottom: 3px solid var(--win-border);
+            box-shadow: 0 4px 8px var(--win-shadow);
+            z-index: 1000;
+            padding: 0;
+        }
+        
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px 20px;
+        }
+        
+        .nav-logo {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            color: var(--win-blue);
+            text-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 15px;
+            list-style: none;
+        }
+        
+        .nav-links a {
+            text-decoration: none;
+            color: #000;
+            font-size: 20px;
+            padding: 8px 15px;
+            border: 2px solid #000;
+            background: var(--win-gray);
+            box-shadow: 2px 2px 0 #000;
+            transition: all 0.2s;
+        }
+        
+        .nav-links a:hover {
+            background: var(--win-light-blue);
+            color: #fff;
+            transform: translate(2px, 2px);
+            box-shadow: 0 0 0 #000;
+        }
+        
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 100px 20px 50px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .window {
+            background: var(--win-gray);
+            border: 3px solid #fff;
+            border-right-color: #888;
+            border-bottom-color: #888;
+            box-shadow: 5px 5px 15px var(--win-shadow);
+            max-width: 800px;
+            width: 100%;
+            animation: slideIn 0.8s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .window-title {
+            background: linear-gradient(180deg, var(--win-light-blue) 0%, var(--win-blue) 100%);
+            color: #fff;
+            padding: 8px 12px;
+            font-size: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #000;
+        }
+        
+        .window-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .window-btn {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #fff;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--win-gray);
+            color: #000;
+        }
+        
+        .window-content {
+            padding: 40px 30px;
+        }
+        
+        h1 {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 32px;
+            color: var(--win-blue);
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 0 rgba(0,0,0,0.2);
+            animation: blink 2s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 49%, 100% { opacity: 1; }
+            50%, 99% { opacity: 0.8; }
+        }
+        
+        .tagline {
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 30px;
+            line-height: 1.4;
+        }
+        
+        /* Section Styles */
+        section {
+            max-width: 1200px;
+            margin: 50px auto;
+            padding: 20px;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s ease-out;
+        }
+        
+        section.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .section-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 28px;
+            color: #fff;
+            margin-bottom: 30px;
+            text-align: center;
+            text-shadow: 3px 3px 0 rgba(0,0,0,0.5);
+        }
+        
+        /* Cards */
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+        
+        .card {
+            background: var(--mac-gray);
+            border: 3px solid #fff;
+            border-right-color: #999;
+            border-bottom-color: #999;
+            padding: 25px;
+            box-shadow: 5px 5px 10px var(--win-shadow);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 8px 8px 15px var(--win-shadow);
+        }
+        
+        .card-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 16px;
+            color: var(--win-blue);
+            margin-bottom: 15px;
+            word-break: break-word;
+        }
+        
+        .card-text {
+            font-size: 22px;
+            line-height: 1.5;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .badge {
+            display: inline-block;
+            background: var(--accent-green);
+            color: #fff;
+            padding: 5px 10px;
+            margin: 5px 5px 5px 0;
+            border: 2px solid #000;
+            font-size: 16px;
+            box-shadow: 2px 2px 0 #000;
+        }
+        
+        /* Buttons */
+        .retro-button {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 16px;
+            padding: 15px 30px;
+            background: var(--accent-pink);
+            color: #fff;
+            border: 3px solid #000;
+            box-shadow: 5px 5px 0 #000;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.2s;
+            margin: 10px;
+        }
+        
+        .retro-button:hover {
+            transform: translate(3px, 3px);
+            box-shadow: 2px 2px 0 #000;
+            animation: pulse 0.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: translate(3px, 3px) scale(1); }
+            50% { transform: translate(3px, 3px) scale(1.05); }
+        }
+        
+        .retro-button.primary {
+            background: var(--accent-green);
+            font-size: 20px;
+            padding: 20px 40px;
+        }
+        
+        /* Installation Section */
+        .code-block {
+            background: #000;
+            color: #0f0;
+            padding: 20px;
+            border: 3px solid #0f0;
+            font-family: 'VT323', monospace;
+            font-size: 20px;
+            margin: 20px 0;
+            overflow-x: auto;
+            box-shadow: 0 0 20px rgba(0,255,0,0.3);
+        }
+        
+        /* CTA Section */
+        .cta-section {
+            text-align: center;
+            padding: 60px 20px;
+            background: var(--win-gray);
+            border: 5px solid #fff;
+            border-radius: 0;
+            box-shadow: 0 10px 30px var(--win-shadow);
+        }
+        
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 30px;
+            background: var(--win-gray);
+            border-top: 3px solid var(--win-border);
+            font-size: 20px;
+            color: #333;
+        }
+        
+        /* Pixel decorations */
+        .pixel-decoration {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: rgba(255,255,255,0.3);
+            animation: float 4s infinite ease-in-out;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            
+            .nav-links a {
+                font-size: 16px;
+                padding: 6px 10px;
+            }
+            
+            h1 {
+                font-size: 20px;
+            }
+            
+            .tagline {
+                font-size: 22px;
+            }
+            
+            .section-title {
+                font-size: 20px;
+            }
+            
+            .card-title {
+                font-size: 12px;
+            }
+            
+            .retro-button {
+                font-size: 12px;
+                padding: 12px 20px;
+            }
+            
+            .retro-button.primary {
+                font-size: 14px;
+                padding: 15px 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Pixel Decorations -->
+    <div class="pixel-decoration" style="top: 10%; left: 10%;"></div>
+    <div class="pixel-decoration" style="top: 20%; right: 15%; animation-delay: 1s;"></div>
+    <div class="pixel-decoration" style="top: 60%; left: 5%; animation-delay: 2s;"></div>
+    <div class="pixel-decoration" style="bottom: 20%; right: 10%; animation-delay: 1.5s;"></div>
+
+    <!-- Navigation -->
+    <nav>
+        <div class="nav-container">
+            <div class="nav-logo">TAKEOUT.EXE</div>
+            <ul class="nav-links">
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#tools">Tools</a></li>
+                <li><a href="#install">Install</a></li>
+                <li><a href="#cta">Get It</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="window">
+            <div class="window-title">
+                <span>📁 Takeout_Renamer_Tools.exe</span>
+                <div class="window-buttons">
+                    <div class="window-btn">_</div>
+                    <div class="window-btn">□</div>
+                    <div class="window-btn">×</div>
+                </div>
+            </div>
+            <div class="window-content">
+                <h1>TAKEOUT RENAMER TOOLS</h1>
+                <p class="tagline">Master Your Google Takeout Files Like It's 2001 🎮</p>
+                <p class="tagline">Python-Powered Utilities for Digital Archive Management</p>
+                <a href="#cta" class="retro-button primary">DOWNLOAD NOW ⚡</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Overview Section -->
+    <section id="overview">
+        <div class="window">
+            <div class="window-title">
+                <span>📄 Overview.txt</span>
+            </div>
+            <div class="window-content">
+                <h2 class="section-title">What's This About?</h2>
+                <p class="card-text">
+                    Tired of messy Google Takeout exports? Fed up with lost metadata and chaotic file structures? 
+                    The <strong>Takeout Renamer Tools</strong> suite brings ORDER to your digital chaos with four powerful Python utilities.
+                </p>
+                <p class="card-text">
+                    Whether you're merging folders, analyzing disk usage, or restoring precious photo and video metadata, 
+                    we've got you covered with retro charm and modern efficiency! 🚀
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="visible">
+        <h2 class="section-title">✨ KEY FEATURES</h2>
+        <div class="cards-container">
+            <div class="card">
+                <div class="card-title">🔄 Smart Merging</div>
+                <p class="card-text">Automatically merge duplicate folders while preserving your files</p>
+            </div>
+            <div class="card">
+                <div class="card-title">📊 Size Analysis</div>
+                <p class="card-text">Visualize folder sizes and find space hogs instantly</p>
+            </div>
+            <div class="card">
+                <div class="card-title">🖼️ Metadata Magic</div>
+                <p class="card-text">Restore EXIF data for images and videos from JSON files</p>
+            </div>
+            <div class="card">
+                <div class="card-title">🐍 Pure Python</div>
+                <p class="card-text">Cross-platform, no bloat, just clean Python 3.10+ code</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tools Section -->
+    <section id="tools">
+        <h2 class="section-title">🛠️ THE TOOLKIT</h2>
+        <div class="cards-container">
+            <div class="card">
+                <div class="card-title">TkFolderMergeTool.py</div>
+                <p class="card-text">
+                    GUI-powered folder merger with Tkinter. Drag, drop, merge! Handles duplicates intelligently and keeps logs of everything.
+                </p>
+                <span class="badge">Python 3.10+</span>
+                <span class="badge">Tkinter GUI</span>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">folder_size_viewer.py</div>
+                <p class="card-text">
+                    Analyze folder sizes with colorful terminal output. Find what's eating your disk space in seconds!
+                </p>
+                <span class="badge">Python 3.10+</span>
+                <span class="badge">CLI Tool</span>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">image_metadata_restore.py</div>
+                <p class="card-text">
+                    Restore EXIF metadata to your images from Google Takeout JSON files. Get your timestamps back!
+                </p>
+                <span class="badge">Python 3.10+</span>
+                <span class="badge">Piexif Required</span>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">video_metadata_restore.py</div>
+                <p class="card-text">
+                    Fix video metadata using FFmpeg. Restore creation dates and keep your memories organized chronologically.
+                </p>
+                <span class="badge">Python 3.10+</span>
+                <span class="badge">FFmpeg Required</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Installation Section -->
+    <section id="install">
+        <div class="window">
+            <div class="window-title">
+                <span>⚙️ install.bat</span>
+            </div>
+            <div class="window-content">
+                <h2 class="section-title">INSTALLATION</h2>
+                <p class="card-text">Clone the repository and install dependencies:</p>
+                <div class="code-block">
+$ git clone https://github.com/Tahlasandale/TAKEOUT-RENAMER-TOOLS.git<br>
+$ cd TAKEOUT-RENAMER-TOOLS<br>
+$ pip install -r requirements.txt
+                </div>
+                <p class="card-text">For video tools, install FFmpeg:</p>
+                <div class="code-block">
+# macOS<br>
+$ brew install ffmpeg<br><br>
+# Windows (using Chocolatey)<br>
+$ choco install ffmpeg<br><br>
+# Linux<br>
+$ sudo apt-get install ffmpeg
+                </div>
+                <p class="card-text">Then run any tool:</p>
+                <div class="code-block">
+$ python TkFolderMergeTool.py<br>
+$ python folder_size_viewer.py /path/to/analyze<br>
+$ python image_metadata_restore.py /path/to/photos<br>
+$ python video_metadata_restore.py /path/to/videos
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section id="cta">
+        <div class="cta-section">
+            <h2 class="section-title">🎯 READY TO ORGANIZE?</h2>
+            <p class="tagline">Join the retro revolution! Star, fork, and contribute on GitHub.</p>
+            <a href="https://github.com/Tahlasandale/TAKEOUT-RENAMER-TOOLS" target="_blank" class="retro-button primary">
+                ⭐ VISIT GITHUB REPO
+            </a>
+            <a href="https://github.com/Tahlasandale/TAKEOUT-RENAMER-TOOLS/archive/refs/heads/main.zip" class="retro-button">
+                💾 DOWNLOAD ZIP
+            </a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <p>Made with 💜 and nostalgia | Open Source | MIT License</p>
+        <p>© 2025 Takeout Renamer Tools | Powered by Python & Retro Vibes</p>
+    </footer>
+
+    <script>
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        // Intersection Observer for fade-in animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('section').forEach(section => {
+            observer.observe(section);
+        });
+
+        // Button glow effect
+        document.querySelectorAll('.retro-button').forEach(btn => {
+            btn.addEventListener('mouseenter', () => {
+                btn.style.filter = 'brightness(1.2)';
+            });
+            btn.addEventListener('mouseleave', () => {
+                btn.style.filter = 'brightness(1)';
+            });
+        });
+
+        // Window button interactions (just for fun)
+        document.querySelectorAll('.window-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const btnText = e.target.textContent;
+                if (btnText === '×') {
+                    alert('Nice try! 😄 But this window stays open!');
+                } else if (btnText === '_') {
+                    e.target.closest('.window').style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        e.target.closest('.window').style.transform = 'scale(1)';
+                    }, 200);
+                } else if (btnText === '□') {
+                    e.target.closest('.window').style.transform = 'scale(1.02)';
+                    setTimeout(() => {
+                        e.target.closest('.window').style.transform = 'scale(1)';
+                    }, 200);
+                }
+            });
+        });
+
+        // Easter egg: Konami code
+        let konamiCode = [];
+        const konamiSequence = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+        
+        document.addEventListener('keydown', (e) => {
+            konamiCode.push(e.key);
+            if (konamiCode.length > 10) konamiCode.shift();
+            
+            if (konamiCode.join(',') === konamiSequence.join(',')) {
+                document.body.style.animation = 'rainbow 2s infinite';
+                setTimeout(() => {
+                    document.body.style.animation = '';
+                }, 5000);
+            }
+        });
+
+        // Add rainbow animation for easter egg
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes rainbow {
+                0% { filter: hue-rotate(0deg); }
+                100% { filter: hue-rotate(360deg); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
