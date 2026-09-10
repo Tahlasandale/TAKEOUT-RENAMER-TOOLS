@@ -1,6 +1,6 @@
 # Takeout Renamer Tools
 
-(Développé avec ChatGPT, Claude et Windsurf)
+(Développé avec ChatGPT, Gemini, Claude et Windsurf)
 
 ## 🚀 Installation Rapide
 
