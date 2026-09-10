@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Takeout Renamer - Edition Win95</title>
+    <!-- Bibliothèques externes -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/piexifjs/1.0.6/piexif.js"></script>
+    <style>
+        /* Thème Rétro Windows 95 */
+        body {
+            background-color: #008080;
+            font-family: 'MS Sans Serif', Tahoma, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: #000;
+        }
+        .window {
+            background-color: #c0c0c0;
+            border-top: 2px solid #fff;
+            border-left: 2px solid #fff;
+            border-right: 2px solid #000;
+            border-bottom: 2px solid #000;
+            width: 500px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+        }
+        .title-bar {
+            background: linear-gradient(90deg, #000080, #1084d0);
+            color: white;
+            padding: 3px 5px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+        .content {
+            padding: 15px;
+        }
+        .fieldset {
+            border-top: 1px solid #808080;
+            border-left: 1px solid #808080;
+            border-right: 1px solid #fff;
+            border-bottom: 1px solid #fff;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        legend {
+            padding: 0 5px;
+        }
+        button, input[type="file"]::file-selector-button {
+            background-color: #c0c0c0;
+            border-top: 2px solid #fff;
+            border-left: 2px solid #fff;
+            border-right: 2px solid #000;
+            border-bottom: 2px solid #000;
+            padding: 5px 15px;
+            font-family: inherit;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+        button:active {
+            border-top: 2px solid #000;
+            border-left: 2px solid #000;
+            border-right: 2px solid #fff;
+            border-bottom: 2px solid #fff;
+        }
+        button:disabled {
+            color: #808080;
+            cursor: not-allowed;
+        }
+        .stats {
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        progress {
+            width: 100%;
+            height: 20px;
+            margin-bottom: 10px;
+            appearance: none;
+        }
+        progress::-webkit-progress-bar {
+            background-color: #fff;
+            border: 1px solid #808080;
+        }
+        progress::-webkit-progress-value {
+            background-color: #000080;
+        }
+        #downloadBtn { display: none; font-weight: bold; }
+        .warning { color: #800000; font-size: 12px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="window">
+    <div class="title-bar">
+        <span>Takeout Renamer Web.exe</span>
+        <span>X</span>
+    </div>
+    <div class="content">
+        <div class="fieldset">
+            <legend>1. Sélection de l'archive</legend>
+            <input type="file" id="dirInput" webkitdirectory directory multiple>
+            <div class="warning">⚠️ Attention : Limitez vos dossiers à ~2 Go pour éviter de saturer la RAM du navigateur lors de la création du ZIP.</div>
+        </div>
+
+        <div class="fieldset">
+            <legend>2. Analyse en cours</legend>
+            <div class="stats">
+                Médias détectés : <span id="countMedia">0</span><br>
+                Fichiers JSON trouvés : <span id="countJson">0</span><br>
+                Prêts au traitement : <span id="countReady">0</span>
+            </div>
+            <button id="startBtn" disabled>Démarrer le traitement</button>
+        </div>
+
+        <div class="fieldset">
+            <legend>3. Progression & Export</legend>
+            <progress id="progressBar" value="0" max="100"></progress>
+            <div id="statusText">En attente...</div>
+            <button id="downloadBtn">Télécharger l'archive ZIP</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Variables d'état
+    let mediaFiles = [];
+    let jsonMap = new Map();
+    let zip = new JSZip();
+
+    const dirInput = document.getElementById('dirInput');
+    const startBtn = document.getElementById('startBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const progressBar = document.getElementById('progressBar');
+    const statusText = document.getElementById('statusText');
+
+    // 1. Sélection et Analyse
+    dirInput.addEventListener('change', async (e) => {
+        mediaFiles = [];
+        jsonMap.clear();
+        
+        const files = Array.from(e.target.files);
+        const jsonFiles = files.filter(f => f.name.toLowerCase().endsWith('.json'));
+        mediaFiles = files.filter(f => !f.name.toLowerCase().endsWith('.json') && !f.name.toLowerCase().endsWith('.zip'));
+
+        document.getElementById('countMedia').innerText = mediaFiles.length;
+        document.getElementById('countJson').innerText = jsonFiles.length;
+        statusText.innerText = "Lecture des JSON en cours...";
+
+        // Lecture asynchrone des JSON
+        for (let file of jsonFiles) {
+            try {
+                const text = await file.text();
+                const json = JSON.parse(text);
+                // La clé est le nom original du fichier (avec ou sans .json à la fin)
+                const baseName = file.name.replace(/\.json$/i, '');
+                jsonMap.set(baseName, json);
+                
+                // Pour gérer le format de Google "fichier.jpg.json"
+                if(json.title) {
+                     jsonMap.set(json.title, json);
+                }
+            } catch (err) {
+                console.warn("Erreur de parsing JSON pour", file.name);
+            }
+        }
+
+        document.getElementById('countReady').innerText = mediaFiles.length;
+        if (mediaFiles.length > 0) {
+            startBtn.disabled = false;
+            statusText.innerText = "Prêt à traiter.";
+        } else {
+            statusText.innerText = "Aucun média trouvé.";
+        }
+    });
+
+    // 2. Traitement et Injection EXIF
+    startBtn.addEventListener('click', async () => {
+        startBtn.disabled = true;
+        dirInput.disabled = true;
+        
+        for (let i = 0; i < mediaFiles.length; i++) {
+            let file = mediaFiles[i];
+            let json = jsonMap.get(file.name) || jsonMap.get(file.name + ".json");
+            let finalName = file.name;
+            let fileData = file;
+
+            statusText.innerText = `Traitement: ${file.name}...`;
+
+            if (json && json.photoTakenTime && json.photoTakenTime.timestamp) {
+                // Formatage de la date YYYY-MM-DD_HHMMSS
+                const date = new Date(parseInt(json.photoTakenTime.timestamp) * 1000);
+                const yyyy = date.getFullYear();
+                const mm = String(date.getMonth() + 1).padStart(2, '0');
+                const dd = String(date.getDate()).padStart(2, '0');
+                const hh = String(date.getHours()).padStart(2, '0');
+                const min = String(date.getMinutes()).padStart(2, '0');
+                const ss = String(date.getSeconds()).padStart(2, '0');
+                
+                const ext = file.name.split('.').pop();
+                finalName = `${yyyy}-${mm}-${dd}_${hh}${min}${ss}.${ext}`;
+                const exifDateStr = `${yyyy}:${mm}:${dd} ${hh}:${min}:${ss}`;
+
+                // Injection EXIF uniquement pour les JPG
+                if (file.type === "image/jpeg" || file.type === "image/jpg") {
+                    try {
+                        const base64Data = await fileToBase64(file);
+                        let exifObj = piexif.load(base64Data);
+                        
+                        // Mise à jour des champs date EXIF
+                        exifObj["0th"][piexif.ImageIFD.DateTime] = exifDateStr;
+                        exifObj["Exif"][piexif.ExifIFD.DateTimeOriginal] = exifDateStr;
+                        exifObj["Exif"][piexif.ExifIFD.DateTimeDigitized] = exifDateStr;
+                        
+                        const exifBytes = piexif.dump(exifObj);
+                        const newBase64 = piexif.insert(exifBytes, base64Data);
+                        
+                        // Reconversion en Blob
+                        fileData = await (await fetch(newBase64)).blob();
+                    } catch (err) {
+                        console.error("Erreur EXIF sur", file.name, err);
+                        // En cas d'erreur EXIF, on garde le fichier natif mais on le renomme
+                    }
+                }
+            }
+
+            // Ajout au ZIP
+            zip.file(finalName, fileData);
+            
+            // Mise à jour de la barre de progression
+            progressBar.value = ((i + 1) / mediaFiles.length) * 100;
+        }
+
+        statusText.innerText = "Génération de l'archive ZIP en mémoire...";
+        
+        // 3. Génération du ZIP
+        zip.generateAsync({ type: "blob" }, (metadata) => {
+            progressBar.value = metadata.percent;
+        }).then(function(content) {
+            statusText.innerText = "Terminé !";
+            progressBar.value = 100;
+            
+            // Configuration du bouton de téléchargement
+            const url = window.URL.createObjectURL(content);
+            downloadBtn.style.display = "block";
+            downloadBtn.onclick = () => {
+                const a = document.createElement("a");
+                a.style.display = "none";
+                a.href = url;
+                a.download = "Takeout_Restauré.zip";
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+            };
+        });
+    });
+
+    // Utilitaire : File to Base64 (nécessaire pour piexifjs)
+    function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+        });
+    }
+</script>
+</body>
+</html>
